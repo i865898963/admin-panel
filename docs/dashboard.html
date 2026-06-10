@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>后台管理</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;min-height:100vh;background:#f0f2f5}
+.sidebar{width:220px;background:#001529;color:#fff;display:flex;flex-direction:column;flex-shrink:0}
+.sidebar .logo{height:64px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:bold;letter-spacing:2px;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.1)}
+.sidebar nav{flex:1;padding:16px 0}
+.sidebar nav a{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.65);text-decoration:none;padding:12px 24px;font-size:14px;transition:all .2s}
+.sidebar nav a:hover,.sidebar nav a.active{color:#fff;background:#1890ff}
+.sidebar .logout{padding:16px 24px;border-top:1px solid rgba(255,255,255,.1);}
+.sidebar .logout button{width:100%;height:36px;background:transparent;color:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.2);border-radius:6px;cursor:pointer;font-size:14px;transition:all .2s}
+.sidebar .logout button:hover{color:#fff;border-color:#fff}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.header{height:64px;background:#fff;display:flex;align-items:center;padding:0 24px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.header h2{font-size:18px;color:#333}
+.content{flex:1;padding:24px;overflow:auto}
+.toolbar{background:#fff;border-radius:8px;padding:16px;margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.toolbar input,.toolbar select{height:36px;border:1px solid #d9d9d9;border-radius:6px;padding:0 10px;font-size:14px;outline:none}
+.toolbar input:focus,.toolbar select:focus{border-color:#1890ff}
+.toolbar .btn{height:36px;padding:0 16px;border:none;border-radius:6px;cursor:pointer;font-size:14px}
+.btn-primary{background:#1890ff;color:#fff} .btn-primary:hover{opacity:.9}
+.btn-default{background:#fff;color:#333;border:1px solid #d9d9d9} .btn-default:hover{border-color:#1890ff;color:#1890ff}
+.toolbar .search-input{width:200px} .toolbar .spacer{flex:1}
+table{width:100%;background:#fff;border-radius:8px;overflow:hidden;border-collapse:collapse}
+thead{background:#fafafa}
+th,td{padding:12px 16px;text-align:left;font-size:14px;border-bottom:1px solid #f0f0f0}
+th{color:#555;font-weight:500} td{color:#333}
+.tag{display:inline-block;padding:2px 10px;border-radius:4px;font-size:12px}
+.tag-attend{background:#f6ffed;color:#52c41a;border:1px solid #b7eb8f}
+.tag-settled{background:#f6ffed;color:#52c41a;border:1px solid #b7eb8f;cursor:pointer}
+.tag-unsettled{background:#fff7e6;color:#fa8c16;border:1px solid #ffd591;cursor:pointer}
+.tag-settled:hover,.tag-unsettled:hover{opacity:.8}
+.act-btn{display:inline-block;padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:12px;margin-right:4px}
+.act-edit{background:#e6f7ff;color:#1890ff;border:1px solid #91d5ff} .act-edit:hover{background:#bae7ff}
+.act-del{background:#fff2f0;color:#ff4d4f;border:1px solid #ffccc7} .act-del:hover{background:#ffccc7}
+.pagination{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:16px}
+.pagination button{height:32px;padding:0 12px;border:1px solid #d9d9d9;background:#fff;border-radius:6px;cursor:pointer;font-size:13px}
+.pagination button:disabled{color:#ccc;cursor:not-allowed}
+.pagination button.active{background:#1890ff;color:#fff;border-color:#1890ff}
+.pagination span{font-size:13px;color:#666}
+.page{display:none} .page.active{display:block}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:8px;width:440px;max-width:90vw;box-shadow:0 12px 48px rgba(0,0,0,.2)}
+.modal-header{padding:16px 24px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:16px;color:#333}
+.modal-close{background:none;border:none;font-size:20px;color:#999;cursor:pointer;line-height:1}
+.modal-close:hover{color:#333}
+.modal-body{padding:24px} .modal-body .form-group{margin-bottom:16px}
+.modal-body .form-group label{display:block;font-size:14px;color:#555;margin-bottom:6px}
+.modal-body .form-group input,.modal-body .form-group select{width:100%;height:38px;border:1px solid #d9d9d9;border-radius:6px;padding:0 10px;font-size:14px;outline:none}
+.modal-body .form-group input:focus,.modal-body .form-group select:focus{border-color:#1890ff}
+.modal-footer{padding:16px 24px;border-top:1px solid #f0f0f0;display:flex;justify-content:flex-end;gap:10px}
+.stat-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:#fff;border-radius:8px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.stat-card .label{font-size:14px;color:#888;margin-bottom:8px}
+.stat-card .value{font-size:26px;font-weight:bold;color:#333}
+.stat-card.accent .value{color:#1890ff} .stat-card.green .value{color:#52c41a}
+.stat-card.gold .value{color:#faad14} .stat-card.orange .value{color:#fa8c16}
+.stat-card .sub{font-size:12px;color:#aaa;margin-top:2px}
+.chart-section{background:#fff;border-radius:8px;padding:20px;margin-bottom:16px}
+.chart-section .chart-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.chart-section h3{font-size:16px;color:#333}
+.chart-section .month-picker{display:flex;align-items:center;gap:8px}
+.chart-section .month-picker input,.chart-section .month-picker select{height:32px;border:1px solid #d9d9d9;border-radius:6px;padding:0 8px;font-size:13px;outline:none}
+.chart-section .month-picker input:focus,.chart-section .month-picker select:focus{border-color:#1890ff}
+.chart-section .month-picker button{height:32px;padding:0 12px;background:#1890ff;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px}
+.line-chart-wrap{position:relative;height:360px}
+.line-chart-wrap canvas{width:100%!important;height:100%!important}
+.date-chart{overflow-x:auto} .date-chart table{min-width:100%;border-radius:0}
+.bar-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.bar-label{width:80px;font-size:13px;color:#555;text-align:right;flex-shrink:0}
+.bar-track{flex:1;height:24px;background:#f5f5f5;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:12px;color:#fff;min-width:40px;transition:width .5s}
+.bar-num{width:120px;font-size:13px;color:#666;flex-shrink:0}
+.settings-card{background:#fff;border-radius:8px;padding:24px;max-width:480px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.settings-card .form-group{margin-bottom:20px}
+.settings-card .form-group label{display:block;font-size:14px;color:#555;margin-bottom:6px}
+.settings-card .form-group input{width:100%;height:40px;border:1px solid #d9d9d9;border-radius:6px;padding:0 12px;font-size:15px;outline:none}
+.settings-card .form-group input:focus{border-color:#1890ff}
+.settings-card .form-group .hint{font-size:12px;color:#999;margin-top:4px}
+.settings-card .save-btn{height:40px;padding:0 24px;background:#1890ff;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:15px}
+.settings-card .save-btn:hover{opacity:.9}
+.settings-msg{margin-top:10px;font-size:14px;color:#52c41a;display:none}
+.settings-msg.show{display:block}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<aside class="sidebar">
+<div class="logo">后台管理</div>
+<nav>
+<a href="#" class="nav-item active" data-page="checkin">&#x1F4CB; 签到记录</a>
+<a href="#" class="nav-item" data-page="statistics">&#x1F4CA; 数据统计</a>
+<a href="#" class="nav-item" data-page="settings">&#x2699;&#xFE0F; 后台管理</a>
+</nav>
+<div class="logout"><button onclick="logout()">退出登录</button></div>
+</aside>
+
+<div class="main">
+<div class="header"><h2 id="pageTitle">签到记录</h2></div>
+<div class="content">
+
+<div class="page active" id="page-checkin">
+<div class="toolbar">
+<button class="btn btn-primary" onclick="openAdd()">＋ 添加记录</button>
+<span class="spacer"></span>
+<input type="text" class="search-input" id="keyword" placeholder="姓名 / 房号">
+<select id="filterSettled"><option value="">全部结款</option><option value="1">已结</option><option value="0">未结</option></select>
+<input type="date" id="filterDate" style="width:160px">
+<button class="btn btn-primary" onclick="loadCheckins()">查询</button>
+<button class="btn btn-default" onclick="resetFilter()">重置</button>
+</div>
+<table><thead><tr><th>ID</th><th>姓名</th><th>房号</th><th>签到时间</th><th>结款状态</th><th>操作</th></tr></thead>
+<tbody id="checkinBody"><tr><td colspan="6" style="text-align:center;color:#999">加载中...</td></tr></tbody></table>
+<div class="pagination" id="pagination"></div>
+</div>
+
+<div class="page" id="page-statistics">
+<div class="stat-cards" id="overviewCards"></div>
+<div class="chart-section">
+<div class="chart-hd"><h3>每日出勤趋势</h3><div class="month-picker"><select id="statSettled"><option value="">全部</option><option value="1">已结</option><option value="0">未结</option></select><input type="month" id="statMonth"><button onclick="loadStatistics()">查看</button></div></div>
+<div class="line-chart-wrap"><canvas id="lineChart"></canvas></div>
+</div>
+<div class="chart-section">
+<div class="chart-hd"><h3>各房号出勤统计</h3><div class="month-picker"><select id="roomSettled" onchange="loadRoomStats()"><option value="">全部</option><option value="1">已结</option><option value="0">未结</option></select></div></div>
+<div id="deptChart"></div>
+</div>
+<div class="chart-section">
+<div class="chart-hd"><h3>每日出勤明细</h3><div class="month-picker"><input type="month" id="detailMonth"><select id="detailSettled" onchange="loadDateDetail()"><option value="">全部</option><option value="1">已结</option><option value="0">未结</option></select><button onclick="loadDateDetail()">查看</button><label style="font-size:13px;color:#555;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="attendanceOnly" onchange="renderDateTable()"> 仅显示出勤</label></div></div>
+<div class="date-chart" id="dateChart"></div>
+</div>
+</div>
+
+<div class="page" id="page-settings">
+<div class="settings-card">
+<div class="form-group"><label>每次出勤金额（元）</label><input type="number" id="amountInput" min="0" step="0.01" placeholder="请输入金额"><div class="hint">设置每人每次出勤对应的金额，用于数据统计中的金额计算</div></div>
+<button class="save-btn" onclick="saveSettings()">保存设置</button>
+<p class="settings-msg" id="settingsMsg"></p>
+</div>
+</div>
+
+</div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+<div class="modal">
+<div class="modal-header"><h3 id="modalTitle">添加签到记录</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+<div class="modal-body">
+<input type="hidden" id="editId">
+<div class="form-group"><label>姓名</label><input type="text" id="formName" placeholder="请输入姓名"></div>
+<div class="form-group"><label>房号</label><input type="text" id="formDept" placeholder="请输入房号"></div>
+<div class="form-group"><label>签到时间</label><input type="datetime-local" id="formTime"></div>
+<div class="form-group"><label>结款状态</label><select id="formSettled"><option value="1">已结</option><option value="0">未结</option></select></div>
+</div>
+<div class="modal-footer"><button class="btn btn-default" onclick="closeModal()">取消</button><button class="btn btn-primary" id="modalSubmit" onclick="submitForm()">确 定</button></div>
+</div>
+</div>
+
+<script>
+if(!localStorage.getItem('token'))location.href='index.html';
+function logout(){localStorage.removeItem('token');location.href='index.html'}
+
+// --- localStorage helpers ---
+function getCheckins(){return JSON.parse(localStorage.getItem('checkins')||'[]')}
+function setCheckins(d){localStorage.setItem('checkins',JSON.stringify(d))}
+function getSettings(){return JSON.parse(localStorage.getItem('settings')||'{"amountPerCheckin":870}')}
+function setSettings(d){localStorage.setItem('settings',JSON.stringify(d))}
+function nextId(d){return d.length?Math.max.apply(null,d.map(function(x){return x.id}))+1:1}
+
+// --- page switch ---
+var PT={checkin:'签到记录',statistics:'数据统计',settings:'后台管理'};
+document.querySelectorAll('.nav-item').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();switchPage(a.dataset.page)})});
+function switchPage(p){
+  document.querySelectorAll('.nav-item').forEach(function(a){a.classList.remove('active')});
+  document.querySelector('.nav-item[data-page="'+p+'"]').classList.add('active');
+  document.querySelectorAll('.page').forEach(function(pg){pg.classList.remove('active')});
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('pageTitle').textContent=PT[p];
+  if(p==='checkin')loadCheckins();else if(p==='statistics')loadStatistics();else loadSettings();
+}
+
+// --- modal ---
+function openAdd(){
+  document.getElementById('modalTitle').textContent='添加签到记录';
+  document.getElementById('editId').value='';document.getElementById('formName').value='武伊婷';
+  document.getElementById('formDept').value='';document.getElementById('formSettled').value='0';
+  var now=new Date();now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
+  document.getElementById('formTime').value=now.toISOString().slice(0,16);
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function openEdit(item){
+  document.getElementById('modalTitle').textContent='编辑签到记录';
+  document.getElementById('editId').value=item.id;document.getElementById('formName').value=item.name;
+  document.getElementById('formDept').value=item.room;document.getElementById('formTime').value=item.time.replace(' ','T');
+  document.getElementById('formSettled').value=item.settled?'1':'0';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open')}
+function submitForm(){
+  var id=document.getElementById('editId').value;
+  var name=document.getElementById('formName').value.trim();
+  var room=document.getElementById('formDept').value.trim();
+  var timeRaw=document.getElementById('formTime').value;
+  var settled=document.getElementById('formSettled').value==='1';
+  if(!name||!room||!timeRaw){alert('请填写完整信息');return}
+  var time=timeRaw.replace('T',' ');
+  var data=getCheckins();
+  if(id){
+    var ix=data.findIndex(function(d){return d.id===Number(id)});
+    if(ix===-1){alert('记录不存在');return}
+    data[ix].name=name;data[ix].room=room;data[ix].time=time;data[ix].settled=settled;
+  }else{
+    var amt=getSettings().amountPerCheckin;
+    data.push({id:nextId(data),name:name,room:room,time:time,settled:settled,amount:amt});
+  }
+  setCheckins(data);closeModal();loadCheckins();
+}
+function deleteRecord(id){
+  if(!confirm('确定删除该签到记录吗？'))return;
+  var data=getCheckins();var ix=data.findIndex(function(d){return d.id===id});
+  if(ix===-1)return;data.splice(ix,1);setCheckins(data);loadCheckins();
+}
+function toggleSettled(id){
+  var data=getCheckins();var ix=data.findIndex(function(d){return d.id===id});
+  if(ix===-1)return;data[ix].settled=!data[ix].settled;setCheckins(data);loadCheckins();
+}
+
+// --- checkin list ---
+var page=1,total=0;
+function loadCheckins(pg){
+  if(pg)page=pg;
+  var data=getCheckins();
+  var kw=document.getElementById('keyword').value.trim();
+  var settled=document.getElementById('filterSettled').value;
+  var date=document.getElementById('filterDate').value;
+  if(kw)data=data.filter(function(d){return d.name.indexOf(kw)>-1||d.room.indexOf(kw)>-1});
+  if(settled!=='')data=data.filter(function(d){return d.settled===(settled==='1')});
+  if(date)data=data.filter(function(d){return d.time.indexOf(date)===0});
+  total=data.length;var start=(page-1)*10;var list=data.slice(start,start+10);
+  renderTable(list);renderPagination();
+}
+function renderTable(list){
+  document.getElementById('checkinBody').innerHTML=list.length?list.map(function(d){
+    return'<tr><td>'+d.id+'</td><td>'+esc(d.name)+'</td><td>'+esc(d.room)+'</td><td>'+d.time+'</td><td><span class="tag '+(d.settled?'tag-settled':'tag-unsettled')+'" onclick="toggleSettled('+d.id+')" title="点击切换">'+(d.settled?'已结':'未结')+'</span></td><td><button class="act-btn act-edit" onclick="openEdit('+JSON.stringify(d).replace(/"/g,'&quot;')+')">编辑</button><button class="act-btn act-del" onclick="deleteRecord('+d.id+')">删除</button></td></tr>';
+  }).join(''):'<tr><td colspan="6" style="text-align:center;color:#999">暂无数据，点击"添加记录"创建</td></tr>';
+}
+function renderPagination(){
+  var tp=Math.ceil(total/10)||1,html='<span>共 '+total+' 条</span>';
+  html+='<button '+(page<=1?'disabled':'')+' onclick="loadCheckins('+(page-1)+')">上一页</button>';
+  for(var i=1;i<=tp;i++)html+='<button class="'+(i===page?'active':'')+'" onclick="loadCheckins('+i+')">'+i+'</button>';
+  html+='<button '+(page>=tp?'disabled':'')+' onclick="loadCheckins('+(page+1)+')">下一页</button>';
+  document.getElementById('pagination').innerHTML=html;
+}
+function resetFilter(){document.getElementById('keyword').value='';document.getElementById('filterSettled').value='';document.getElementById('filterDate').value='';loadCheckins(1)}
+
+// --- statistics ---
+var lineChart=null,cachedByDate=null;
+function loadStatistics(){
+  var mi=document.getElementById('statMonth');
+  if(!mi.value){var n=new Date();mi.value=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')}
+  var month=mi.value,settled=document.getElementById('statSettled').value;
+  var allData=getCheckins(),amt=getSettings().amountPerCheckin;
+  var parts=month.split('-'),y=+parts[0],m=+parts[1],dim=new Date(y,m,0).getDate();
+  var prefix=y+'-'+String(m).padStart(2,'0');
+  var monthData=allData.filter(function(r){return r.time.indexOf(prefix)===0});
+  var filtered=settled!==''?allData.filter(function(d){return d.settled===(settled==='1')}):allData;
+
+  var allDays=[];
+  for(var d=1;d<=dim;d++){
+    var ds=prefix+'-'+String(d).padStart(2,'0');
+    var dr=monthData.filter(function(r){return r.time.indexOf(ds)===0});
+    var c=dr.length,nms=dr.map(function(r){return r.name}).join('、');
+    var st=dr.filter(function(r){return r.settled}),ust=dr.filter(function(r){return !r.settled});
+    var tm=dr.reduce(function(s,r){return s+(r.amount||0)},0);
+    var sm=st.reduce(function(s,r){return s+(r.amount||0)},0);
+    var um=ust.reduce(function(s,r){return s+(r.amount||0)},0);
+    allDays.push({date:ds,count:c,names:nms,money:tm,settledCount:st.length,settledMoney:sm,unsettledCount:ust.length,unsettledMoney:um});
+  }
+
+  // room stats
+  var rm={};
+  filtered.forEach(function(r){if(!rm[r.room])rm[r.room]={t:0,m:0};rm[r.room].t++;rm[r.room].m+=r.amount||0});
+  var byRoom=Object.keys(rm).map(function(k){return{name:k,total:rm[k].t,money:rm[k].m}});
+
+  var mt=allDays.reduce(function(s,d){return s+d.count},0);
+  var mm=allDays.reduce(function(s,d){return s+d.money},0);
+  var at=filtered.length,atm=filtered.reduce(function(s,r){return s+(r.amount||0)},0);
+  var as=allData.filter(function(r){return r.settled}),aus=allData.filter(function(r){return !r.settled});
+  var sc=as.length,uc=aus.length,sm2=as.reduce(function(s,r){return s+(r.amount||0)},0),um2=aus.reduce(function(s,r){return s+(r.amount||0)},0);
+
+  document.getElementById('overviewCards').innerHTML='<div class="stat-card"><div class="label">全部出勤人次</div><div class="value">'+at+'</div><div class="sub">累计金额 ¥'+atm.toFixed(2)+'</div></div><div class="stat-card green"><div class="label">当月出勤人次</div><div class="value">'+mt+'</div><div class="sub">当月金额 ¥'+mm.toFixed(2)+'</div></div><div class="stat-card green"><div class="label">已结清金额</div><div class="value">¥'+sm2.toFixed(2)+'</div><div class="sub">已结 '+sc+' 次</div></div><div class="stat-card orange"><div class="label">未结清金额</div><div class="value">¥'+um2.toFixed(2)+'</div><div class="sub">未结 '+uc+' 次</div></div><div class="stat-card gold"><div class="label">每次出勤金额</div><div class="value">¥'+amt.toFixed(2)+'</div></div>';
+
+  if(lineChart){lineChart.destroy();lineChart=null}
+  if(!byRoom.length){document.getElementById('deptChart').innerHTML='<p style="color:#999;text-align:center;padding:24px">暂无数据</p>';document.getElementById('dateChart').innerHTML='';}
+  else{
+    var ctx=document.getElementById('lineChart').getContext('2d');
+    var labels=allDays.map(function(d){return d.date.split('-')[2]+'日'});
+    var counts=allDays.map(function(d){return d.count});
+    var maxY=Math.max.apply(null,counts.concat([5]));
+    lineChart=new Chart(ctx,{type:'line',data:{labels:labels,datasets:[{label:'出勤次数',data:counts,borderColor:'#1890ff',backgroundColor:'rgba(24,144,255,0.1)',fill:true,tension:.3,pointRadius:3,pointHoverRadius:5,pointBackgroundColor:'#1890ff'}]},options:{responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:maxY<5?5:undefined,ticks:{stepSize:1,precision:0},title:{display:true,text:'次数'}},x:{title:{display:true,text:'日期'}}}}});
+  }
+  loadRoomStats();loadDateDetail();
+}
+
+function loadRoomStats(){
+  var allData=getCheckins(),settled=document.getElementById('roomSettled').value;
+  var filtered=settled!==''?allData.filter(function(d){return d.settled===(settled==='1')}):allData;
+  var rm={};
+  filtered.forEach(function(r){if(!rm[r.room])rm[r.room]={t:0,m:0};rm[r.room].t++;rm[r.room].m+=r.amount||0});
+  var byRoom=Object.keys(rm).map(function(k){return{name:k,total:rm[k].t,money:rm[k].m}});
+  if(!byRoom.length){document.getElementById('deptChart').innerHTML='<p style="color:#999;text-align:center;padding:24px">暂无数据</p>';return}
+  var mx=Math.max.apply(null,byRoom.map(function(d){return d.total}));
+  document.getElementById('deptChart').innerHTML=byRoom.map(function(d){var pct=Math.round(d.total/mx*100);return'<div class="bar-row"><span class="bar-label">'+esc(d.name)+'号</span><div class="bar-track"><div class="bar-fill" style="width:'+pct+'%;background:#1890ff">'+pct+'%</div></div><span class="bar-num">'+d.total+'次 (¥'+d.money.toFixed(2)+')</span></div>'}).join('');
+}
+
+function loadDateDetail(){
+  var mi=document.getElementById('detailMonth');
+  if(!mi.value){var n=new Date();mi.value=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')}
+  var month=mi.value,settled=document.getElementById('detailSettled').value;
+  var allData=getCheckins(),amt=getSettings().amountPerCheckin;
+  var parts=month.split('-'),y=+parts[0],m=+parts[1],dim=new Date(y,m,0).getDate();
+  var prefix=y+'-'+String(m).padStart(2,'0');
+  var monthData=allData.filter(function(r){return r.time.indexOf(prefix)===0});
+  var allDays=[];
+  for(var d=1;d<=dim;d++){
+    var ds=prefix+'-'+String(d).padStart(2,'0');
+    var dr=monthData.filter(function(r){return r.time.indexOf(ds)===0});
+    var c=dr.length,nms=dr.map(function(r){return r.name}).join('、');
+    var st=dr.filter(function(r){return r.settled}),ust=dr.filter(function(r){return !r.settled});
+    var tm=dr.reduce(function(s,r){return s+(r.amount||0)},0);
+    var sm=st.reduce(function(s,r){return s+(r.amount||0)},0);
+    var um=ust.reduce(function(s,r){return s+(r.amount||0)},0);
+    allDays.push({date:ds,count:c,names:nms,money:tm,settledCount:st.length,settledMoney:sm,unsettledCount:ust.length,unsettledMoney:um});
+  }
+  cachedByDate=allDays;renderDateTable();
+}
+
+function renderDateTable(){
+  if(!cachedByDate)return;var list=cachedByDate;
+  var only=document.getElementById('attendanceOnly');if(only&&only.checked)list=list.filter(function(d){return d.count>0});
+  var settled=document.getElementById('detailSettled').value;
+  if(settled==='1')list=list.filter(function(d){return d.settledCount>0});
+  else if(settled==='0')list=list.filter(function(d){return d.unsettledCount>0});
+  document.getElementById('dateChart').innerHTML='<table><thead><tr><th>日期</th><th>出勤次数</th><th>出勤人员</th><th>金额</th><th>已结金额</th><th>未结金额</th></tr></thead><tbody>'+list.map(function(d){return'<tr><td>'+d.date+'</td><td><span class="tag tag-attend">'+d.count+'</span></td><td>'+(d.count>0?esc(d.names):'<span style="color:#ccc">-</span>')+'</td><td>¥'+d.money.toFixed(2)+'</td><td style="color:#52c41a">¥'+d.settledMoney.toFixed(2)+'</td><td style="color:#fa8c16">¥'+d.unsettledMoney.toFixed(2)+'</td></tr>'}).join('')+'</tbody></table>';
+}
+
+// --- settings page ---
+function loadSettings(){document.getElementById('amountInput').value=getSettings().amountPerCheckin}
+function saveSettings(){
+  var v=parseFloat(document.getElementById('amountInput').value);
+  if(isNaN(v)||v<0){alert('请输入有效金额');return}
+  setSettings({amountPerCheckin:v});
+  var el=document.getElementById('settingsMsg');el.textContent='保存成功';el.classList.add('show');setTimeout(function(){el.classList.remove('show')},2000);
+}
+
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+document.getElementById('modalOverlay').addEventListener('click',function(e){if(e.target===this)closeModal()});
+
+// init seed data if empty
+if(!getCheckins().length){
+  setCheckins([
+    {id:1,name:'武伊婷',room:'111',time:'2026-06-07 20:00',settled:false,amount:870},
+    {id:2,name:'武伊婷',room:'666',time:'2026-06-08 20:00',settled:false,amount:870},
+    {id:3,name:'武伊婷',room:'t07',time:'2026-06-09 20:00',settled:false,amount:870},
+    {id:4,name:'武伊婷',room:'k06',time:'2026-06-09 20:00',settled:false,amount:870}
+  ]);
+}
+loadCheckins();
+</script>
+</body>
+</html>
