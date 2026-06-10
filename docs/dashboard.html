@@ -93,6 +93,8 @@ th{color:#555;font-weight:500} td{color:#333}
 </head>
 <body>
 
+<script>if(!localStorage.getItem('token'))location.replace('index.html')</script>
+
 <aside class="sidebar">
 <div class="logo">后台管理</div>
 <nav>
@@ -164,7 +166,7 @@ th{color:#555;font-weight:500} td{color:#333}
 </div>
 
 <script>
-if(!localStorage.getItem('token'))location.href='index.html';
+if(!localStorage.getItem('token'))location.replace('index.html');
 function logout(){localStorage.removeItem('token');location.href='index.html'}
 
 // --- localStorage helpers ---
